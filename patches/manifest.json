@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "captured": "2026-12-22",
+  "patches": {
+    "deepseek-1214": {
+      "file": "deepseek-1214-f8a3630-local.patch",
+      "upstream_rev": "f8a363081c04248f061b7432c17afa0036156c00",
+      "sha256": "3a7491012619c1b19c3ce0cc170ba355bc17e6e065efac8d1f75de5a47cbfb7c",
+      "purpose": "Dual-RoCE two-rail guard in scripts/nodes.sh + dsv41-1214 worker cache/state isolation in start.sh/stop.sh/nodes.sh"
+    },
+    "glm-1210-steam": {
+      "file": "glm-1210-steam-ccfc2be-local.patch",
+      "upstream_rev": "ccfc2be6681f76d3dcd9bc1e83865cccc8ec5a00",
+      "sha256": "2106032a620f38b0e75e8ac30adf88187d5031c781570e192e5a528bda277e5f",
+      "purpose": "Dual-RoCE two-rail guard in scripts/nodes.sh + MTP weight detection fix in scripts/prepare.sh"
+    },
+    "glm-1104-ablit": {
+      "file": "glm-1104-ablit-6c55c20-local.patch",
+      "upstream_rev": "6c55c20da31a02d6d381a268fa42f8a9ebe0c5d2",
+      "sha256": "2a2f0f55b815401e5de1c56ab3302fd0cdef8bd1b592b9401d2f4cbd1d9bac3d",
+      "purpose": "Dual-RoCE two-rail guard in scripts/nodes.sh"
+    }
+  }
+}

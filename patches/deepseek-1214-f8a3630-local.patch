@@ -1,0 +1,123 @@
+diff --git a/scripts/nodes.sh b/scripts/nodes.sh
+index 4671171..490128d 100755
+--- a/scripts/nodes.sh
++++ b/scripts/nodes.sh
+@@ -49,9 +49,9 @@ save_log() {
+   ls -1 "$dir"/*-rank"$rank".log.gz 2>/dev/null | { grep -vxF "$f" || true; } | LC_ALL=C sort -r | tail -n +"$keep" | xargs -r rm -f --
+   echo "$f"
+ }
+-# worker_save_log <i>: the same, for rank i on worker i (into ~/.cache/dsv41-tensorfold/logs there)
++# worker_save_log <i>: the same, for rank i on worker i (into ~/.cache/dsv41-1214/logs there)
+ worker_save_log() {
+-  worker "$1" "$(declare -f save_log); save_log \"\$HOME/.cache/dsv41-tensorfold/logs\" $1 '$CONTAINER_NAME' '$LOG_KEEP'"
++  worker "$1" "$(declare -f save_log); save_log \"\$HOME/.cache/dsv41-1214/logs\" $1 '$CONTAINER_NAME' '$LOG_KEEP'"
+ }
+ 
+ need_worker() {
+@@ -280,6 +280,10 @@ detect_link() {
+   for v in HEAD_HCA HEAD_GID WORKER_HCA WORKER_GID; do
+     [[ "${!v}" != "-" ]] || die "no RoCE device or RoCE v2 GID for the link ($v): is $HEAD_DEV / $WORKER_DEV the CX7 port between the Sparks? Set FABRIC_PEER to the worker's CX7 address"
+   done
++  # Local requirement for the paired Sparks.
++  if [[ ! "$HEAD_HCAS" =~ ^[^,]+,[^,]+$ || ! "$WORKER_HCAS" =~ ^[^,]+,[^,]+$ ]]; then
++    die "Both probed RoCE rails are required on this pair ($HEAD_HCAS / $WORKER_HCAS)."
++  fi
+   NODE_DEV=("$HEAD_DEV" "$WORKER_DEV"); NODE_HCAS=("$HEAD_HCAS" "$WORKER_HCAS"); NODE_GID=("$HEAD_GID" "$WORKER_GID")
+   LINK_HEAD_ADDR[1]=$HEAD_ADDR; LINK_WORKER_ADDR[1]=$WORKER_ADDR
+   MASTER_ADDR=${MASTER_ADDR:-$HEAD_ADDR}
+@@ -371,7 +375,7 @@ await_memory() {
+ }
+ 
+ # The memory guard (scripts/memguard.sh) on this Spark and on the worker, which gets a copy of the script.
+-MEMGUARD_REMOTE_DIR='$HOME/.cache/dsv41-tensorfold'
++MEMGUARD_REMOTE_DIR='$HOME/.cache/dsv41-1214'
+ memguard_start() {
+   awk -v g="$MEMGUARD_GIB" 'BEGIN {exit !(g > 0)}' || return 0
+   "$_cfg_root/scripts/memguard.sh" start "$CONTAINER_NAME" "$MEMGUARD_GIB" "$LOG_DIR/memguard.log" "$STATE_DIR/memguard.pid" "$MEMGUARD_HOLD_S" "$MEMGUARD_HARD_GIB" ||
+diff --git a/start.sh b/start.sh
+index 8ac7bd3..b02c3e7 100755
+--- a/start.sh
++++ b/start.sh
+@@ -158,11 +158,11 @@ start_vision() {
+       log "[dry-run] vision sidecar $VISION_CONTAINER on $(worker_host 1) ($VISION_BIND:$VISION_PORT, max_images=$VISION_MAX_IMAGES, max_rows=$VISION_MAX_ROWS, preload=$(( VISION_IDLE_UNLOAD_S > 0 ? 0 : 1 )), warmup=$VISION_WARMUP, cache_mib=$VISION_EMBED_CACHE_MIB, idle_unload_s=$VISION_IDLE_UNLOAD_S)"
+     else
+       # Stage files on the worker BEFORE stopping any live sidecar so transfer failures keep it up.
+-      worker 1 'test -n "$HOME" && rm -rf "$HOME/.cache/dsv41-tensorfold/vision.staging" && mkdir -p "$HOME/.cache/dsv41-tensorfold/vision.staging"' \
++      worker 1 'test -n "$HOME" && rm -rf "$HOME/.cache/dsv41-1214/vision.staging" && mkdir -p "$HOME/.cache/dsv41-1214/vision.staging"' \
+         || die "could not prepare vision staging dir on $(worker_host 1)"
+-      tar -C "$PWD/tools/vision" -cf - . | worker 1 'test -n "$HOME" && tar -C "$HOME/.cache/dsv41-tensorfold/vision.staging" -xf -' \
++      tar -C "$PWD/tools/vision" -cf - . | worker 1 'test -n "$HOME" && tar -C "$HOME/.cache/dsv41-1214/vision.staging" -xf -' \
+         || die "could not copy vision files to $(worker_host 1)"
+-      worker 1 'test -n "$HOME" && rm -rf "$HOME/.cache/dsv41-tensorfold/vision" && mv "$HOME/.cache/dsv41-tensorfold/vision.staging" "$HOME/.cache/dsv41-tensorfold/vision"' \
++      worker 1 'test -n "$HOME" && rm -rf "$HOME/.cache/dsv41-1214/vision" && mv "$HOME/.cache/dsv41-1214/vision.staging" "$HOME/.cache/dsv41-1214/vision"' \
+         || die "could not activate staged vision files on $(worker_host 1)"
+       [[ "$MODE" == vision ]] || docker rm -f "$VISION_CONTAINER" >/dev/null 2>&1 || true
+       worker 1 "docker rm -f $(printf '%q' "$VISION_CONTAINER") >/dev/null 2>&1; true"
+@@ -172,7 +172,7 @@ start_vision() {
+       wcmd+="docker run -d --name $(printf '%q' "$VISION_CONTAINER") --init --gpus all --network host --memory=6g"
+       local a
+       for a in "${vision_args[@]}"; do wcmd+=" $(printf '%q' "$a")"; done
+-      wcmd+=" -v $(printf '%q' "$WORKER_MODEL_DIR"):/model:ro -v \"\$HOME/.cache/dsv41-tensorfold/vision:/vision:ro\""
++      wcmd+=" -v $(printf '%q' "$WORKER_MODEL_DIR"):/model:ro -v \"\$HOME/.cache/dsv41-1214/vision:/vision:ro\""
+       wcmd+=" --entrypoint python3 $(printf '%q' "$IMAGE") /vision/vision_encoder.py"
+       wcmd+=" --model /model --host $(printf '%q' "$VISION_BIND") --port $(printf '%q' "$VISION_PORT")"
+       wcmd+=" --max-images $(printf '%q' "$VISION_MAX_IMAGES") --max-rows $(printf '%q' "$VISION_MAX_ROWS")"
+@@ -511,15 +511,15 @@ RUN_ARGS="--init --gpus all --ipc=host --network host --ulimit memlock=-1 --ulim
+ [[ -z "$LOG_MAX_SIZE" ]] || RUN_ARGS+=" --log-driver json-file --log-opt max-size=$LOG_MAX_SIZE --log-opt max-file=$LOG_MAX_FILE"
+ 
+ SECCOMP_LOCAL="$PWD/scripts/seccomp-io-uring.json"
+-SECCOMP_WORKER="\$HOME/.local/state/dsv41-tensorfold/seccomp-io-uring.json"
++SECCOMP_WORKER="\$HOME/.local/state/dsv41-1214/seccomp-io-uring.json"
+ SECCOMP_ARG_LOCAL=""
+ SECCOMP_ARG_WORKER=""
+ if [[ "${SECCOMP_IO_URING:-1}" == 1 && -s "$SECCOMP_LOCAL" ]]; then
+   SECCOMP_ARG_LOCAL="--security-opt seccomp=$SECCOMP_LOCAL"
+   SECCOMP_ARG_WORKER="--security-opt seccomp=$SECCOMP_WORKER"
+   if (( ! DRY )); then
+-    worker 1 "mkdir -p \$HOME/.local/state/dsv41-tensorfold"
+-    scp -q "$SECCOMP_LOCAL" "$(worker_host 1):.local/state/dsv41-tensorfold/seccomp-io-uring.json"
++    worker 1 "mkdir -p \$HOME/.local/state/dsv41-1214"
++    scp -q "$SECCOMP_LOCAL" "$(worker_host 1):.local/state/dsv41-1214/seccomp-io-uring.json"
+   fi
+ fi
+ 
+@@ -531,14 +531,14 @@ fi
+ 
+ # Multi-host TP bootstrap requires a shared rank secret file (mode 600) on every rank
+ RANK_SECRET_FILE="$STATE_DIR/rank-secret"
+-WORKER_RANK_SECRET_FILE="\$HOME/.local/state/dsv41-tensorfold/rank-secret"
++WORKER_RANK_SECRET_FILE="\$HOME/.local/state/dsv41-1214/rank-secret"
+ if (( ! DRY )); then
+   if [[ ! -s "$RANK_SECRET_FILE" ]]; then
+     ( umask 077; head -c 32 /dev/urandom | base64 > "$RANK_SECRET_FILE" )
+     chmod 600 "$RANK_SECRET_FILE"
+   fi
+-  worker 1 "mkdir -p \$HOME/.local/state/dsv41-tensorfold && chmod 700 \$HOME/.local/state/dsv41-tensorfold"
+-  scp -q "$RANK_SECRET_FILE" "$(worker_host 1):.local/state/dsv41-tensorfold/rank-secret"
++  worker 1 "mkdir -p \$HOME/.local/state/dsv41-1214 && chmod 700 \$HOME/.local/state/dsv41-1214"
++  scp -q "$RANK_SECRET_FILE" "$(worker_host 1):.local/state/dsv41-1214/rank-secret"
+   worker 1 "chmod 600 $WORKER_RANK_SECRET_FILE"
+ fi
+ ENGINE_ENV+=("TF_RANK_SECRET_FILE=/run/secrets/rank-secret")
+diff --git a/stop.sh b/stop.sh
+index 50d68fe..39dce42 100755
+--- a/stop.sh
++++ b/stop.sh
+@@ -3,7 +3,7 @@
+ # (rank 0) and on the worker (WORKER).
+ # The ranks get STOP_TIMEOUT seconds (default 30) to shut down; requests still running are cut off (it does not drain
+ # them), so stop.sh says when there are any. Each rank's log is saved first (docker rm deletes it), gzipped, in LOG_DIR
+-# here (~/.cache/dsv41-tensorfold/logs) and ~/.cache/dsv41-tensorfold/logs on each worker; the newest LOG_KEEP (10) of
++# here (~/.cache/dsv41-1214/logs) and ~/.cache/dsv41-1214/logs on each worker; the newest LOG_KEEP (10) of
+ # each rank stay.
+ # From MiaAI-Lab/GLM-5.3-Flash-EXL3-2x-DGX-Sparks-TensorFold's stop.sh (Mia's AI Lab).
+ # With the spill tier on (SPILL_GIB, scripts/port.sh) STOP_TIMEOUT defaults to 90 s (SPILL_FLUSH_MS rounded up to
+@@ -81,7 +81,7 @@ if [[ "${DRY_RUN:-0}" == 1 ]]; then
+   log "DRY_RUN=1: would stop and remove $CONTAINER_NAME $where (up to ${STOP_TIMEOUT:-30}s); nothing is stopped"
+   if (( here )); then printf '[dry-run] rank 0 here:\n  docker stop -t %s %s; (its log saved to %s); docker rm -f %s\n' "${STOP_TIMEOUT:-30}" "$CONTAINER_NAME" "$LOG_DIR" "$CONTAINER_NAME"; fi
+   for i in $workers; do
+-    if (( there[i] )); then printf '[dry-run] rank %s on %s:\n  docker stop -t %s %s; (its log saved to ~/.cache/dsv41-tensorfold/logs there); docker rm -f %s\n' "$i" "$(worker_host "$i")" "${STOP_TIMEOUT:-30}" "$CONTAINER_NAME" "$CONTAINER_NAME"; fi
++    if (( there[i] )); then printf '[dry-run] rank %s on %s:\n  docker stop -t %s %s; (its log saved to ~/.cache/dsv41-1214/logs there); docker rm -f %s\n' "$i" "$(worker_host "$i")" "${STOP_TIMEOUT:-30}" "$CONTAINER_NAME" "$CONTAINER_NAME"; fi
+   done
+   (( unknown == 0 )) || exit 1                           # a warning above said which Spark could not be listed
+   exit 0

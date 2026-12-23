@@ -1,0 +1,40 @@
+name: spark-lab-ci
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Scan for leaked private IPs, host paths, or credentials
+        run: |
+          if grep -RInE '(100\.(6[4-9]|[7-9][0-9]|1[0-1][0-9]|12[0-7])\.[0-9]+\.[0-9]+|192\.168\.[0-9]+\.[0-9]+|/home/[a-zA-Z0-9._-]+|BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|SPARK_SWITCH_TOKEN=|Bearer [A-Za-z0-9._-]{20,})' \
+            --exclude-dir=.git --exclude=ci.yml --exclude=SECURITY.md .; then
+            echo "ERROR: Potential private IP, host home path, or credential detected!"
+            exit 1
+          fi
+
+      - name: Run Python switcher, shadow-diff, and patch unit tests
+        run: |
+          python3 -m unittest discover -s switcher -p 'test_*.py' -v
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@e50d5f73bfe71c2dd0aa4218de8f4afa59f8f81d # v16
+
+      - name: Run Nix flake checks and build outputs
+        run: |
+          nix flake check --no-write-lock-file --print-build-logs
+          nix build --no-write-lock-file .#spark-switch-config -o result-config
+          nix build --no-write-lock-file .#approved-images -o result-images

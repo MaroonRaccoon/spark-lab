@@ -1,0 +1,23 @@
+{
+  "bind": "<HEAD_TAILSCALE_IP>",
+  "port": 8890,
+  "engine_port": 8888,
+  "worker": "<SPARK_USER>@<WORKER_RAIL0_IP>",
+  "token_file": "<HOME_DIR>/.config/spark-switch/token",
+  "switch_enabled_file": "<HOME_DIR>/.config/spark-switch/enable-switching",
+  "launcher_log": "<HOME_DIR>/.local/state/spark-switch/launchers.log",
+  "roce_rails": [
+    {
+      "interface": "enp1s0f1np1",
+      "head": "<HEAD_RAIL0_IP>",
+      "worker": "<WORKER_RAIL0_IP>",
+      "mtu": 1500
+    },
+    {
+      "interface": "enP2p1s0f1np1",
+      "head": "<HEAD_RAIL1_IP>",
+      "worker": "<WORKER_RAIL1_IP>",
+      "mtu": 1500
+    }
+  ]
+}

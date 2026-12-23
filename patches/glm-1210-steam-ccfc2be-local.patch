@@ -1,0 +1,29 @@
+diff --git a/scripts/nodes.sh b/scripts/nodes.sh
+index f49f962..44a6072 100644
+--- a/scripts/nodes.sh
++++ b/scripts/nodes.sh
+@@ -158,6 +158,11 @@ detect_link() {
+     WORKER_HCA=$(wfn rails -- "rails $(printf '%q' "$wdev") $(printf '%q' "$WORKER_GID")"); [[ -n "$WORKER_HCA" ]] || WORKER_HCA=$whca
+     probe_rails
+   fi
++  # Local requirement for the paired Sparks.
++  if [[ "$ROCE" != on || -n "$TF_ROCE_HCA" || ! "$LINK_HCA" =~ ^[^,]+,[^,]+$ ||
++        ! "$WORKER_HCA" =~ ^[^,]+,[^,]+$ ]]; then
++    fail E_FABRIC "Both probed RoCE rails are required on this pair ($LINK_HCA / $WORKER_HCA)."
++  fi
+   log "[I_FABRIC] Link: $LINK_SELF ($LINK_DEV) <-> $LINK_PEER ($WORKER_DEV); RDMA $LINK_HCA <-> $WORKER_HCA, RoCE v2 GID $LINK_GID/$WORKER_GID."
+ }
+ 
+diff --git a/scripts/prepare.sh b/scripts/prepare.sh
+index a626dbc..844e565 100755
+--- a/scripts/prepare.sh
++++ b/scripts/prepare.sh
+@@ -410,7 +410,7 @@ if (tc.get("num_nextn_predict_layers") or 0) > 0:
+         with open(sf, "rb") as fp:
+             hdr_len = struct.unpack("<Q", fp.read(8))[0]
+             hdr = json.loads(fp.read(hdr_len))
+-            if any(mtp_prefix in k for k in hdr):
++            if any(k.endswith(mtp_prefix + "eh_proj.weight") for k in hdr):
+                 has_mtp = True
+                 break
+     if not has_mtp:

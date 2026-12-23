@@ -1,0 +1,11 @@
+result
+result-*
+__pycache__/
+*.pyc
+.pytest_cache/
+*.secret
+*.key
+*.pem
+*.env
+local-overrides/
+live-snapshot*.json

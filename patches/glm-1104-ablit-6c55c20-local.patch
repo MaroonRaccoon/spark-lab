@@ -1,0 +1,16 @@
+diff --git a/scripts/nodes.sh b/scripts/nodes.sh
+index ff2f81f..2907b54 100644
+--- a/scripts/nodes.sh
++++ b/scripts/nodes.sh
+@@ -158,6 +158,11 @@ detect_link() {
+     WORKER_HCA=$(wfn rails -- "rails $(printf '%q' "$wdev") $(printf '%q' "$WORKER_GID")"); [[ -n "$WORKER_HCA" ]] || WORKER_HCA=$whca
+     probe_rails
+   fi
++  # Local requirement for the paired Sparks.
++  if [[ "$ROCE" != on || -n "$TF_ROCE_HCA" || ! "$LINK_HCA" =~ ^[^,]+,[^,]+$ ||
++        ! "$WORKER_HCA" =~ ^[^,]+,[^,]+$ ]]; then
++    fail E_FABRIC "Both probed RoCE rails are required on this pair ($LINK_HCA / $WORKER_HCA)."
++  fi
+   log "[I_FABRIC] Link: $LINK_SELF ($LINK_DEV) <-> $LINK_PEER ($WORKER_DEV); RDMA $LINK_HCA <-> $WORKER_HCA, RoCE v2 GID $LINK_GID/$WORKER_GID."
+ }
+ 
