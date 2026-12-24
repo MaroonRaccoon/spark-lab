@@ -1,12 +1,12 @@
 { homeDir ? "<HOME_DIR>" }:
 
 let
-  # Pinned December 20, 2026 release (TensorFold recipe v1.5.2)
+  # Pinned December 24, 2026 release (TensorFold recipe v1.6.1)
   activeRelease = {
-    rev = "f8a363081c04248f061b7432c17afa0036156c00";
-    shortRev = "f8a3630";
-    image = "tensorfold-dsv41:elle-1214-f8a3630";
-    imageId = "sha256:09121ee5470ef682d094dbf0e3cd1dbd939c5e4578326612d340c2af35af016e";
+    rev = "1035d447827b390a0c5e188dbb744d1b74265940";
+    shortRev = "1035d44";
+    image = "tensorfold-dsv41:elle-1214-1035d44";
+    imageId = "sha256:26bd4a1c9560f2a445cc59fc556386925c547531a000c9a96b0e4aa53f399c28";
     directory = "${homeDir}/DeepSeek-V4.1-Flash-1214-2x-DGX-Sparks";
     container = "dsv41-1214-exl3-tf";
     minGib = 110;
@@ -16,6 +16,10 @@ in
   inherit activeRelease;
 
   rollbackImages = {
+    "f8a3630" = {
+      image = "tensorfold-dsv41:elle-1214-f8a3630";
+      image_id = "sha256:09121ee5470ef682d094dbf0e3cd1dbd939c5e4578326612d340c2af35af016e";
+    };
     "e3571c7" = {
       image = "tensorfold-dsv41:elle-1214-e3571c7";
       image_id = "sha256:69d7df8178a8df051b458f6b6eb79ff2e7b3b9ac49e1e9d4ba8c07ccbc1dac99";

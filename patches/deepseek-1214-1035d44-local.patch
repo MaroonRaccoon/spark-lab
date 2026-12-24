@@ -35,11 +35,11 @@ index 4671171..490128d 100755
    awk -v g="$MEMGUARD_GIB" 'BEGIN {exit !(g > 0)}' || return 0
    "$_cfg_root/scripts/memguard.sh" start "$CONTAINER_NAME" "$MEMGUARD_GIB" "$LOG_DIR/memguard.log" "$STATE_DIR/memguard.pid" "$MEMGUARD_HOLD_S" "$MEMGUARD_HARD_GIB" ||
 diff --git a/start.sh b/start.sh
-index 8ac7bd3..b02c3e7 100755
+index 7fb1b5c..030f060 100755
 --- a/start.sh
 +++ b/start.sh
-@@ -158,11 +158,11 @@ start_vision() {
-       log "[dry-run] vision sidecar $VISION_CONTAINER on $(worker_host 1) ($VISION_BIND:$VISION_PORT, max_images=$VISION_MAX_IMAGES, max_rows=$VISION_MAX_ROWS, preload=$(( VISION_IDLE_UNLOAD_S > 0 ? 0 : 1 )), warmup=$VISION_WARMUP, cache_mib=$VISION_EMBED_CACHE_MIB, idle_unload_s=$VISION_IDLE_UNLOAD_S)"
+@@ -210,11 +210,11 @@ start_vision() {
+       log "[dry-run] vision sidecar $VISION_CONTAINER on $(worker_host 1) ($VISION_BIND:$VISION_PORT, max_images=$VISION_MAX_IMAGES, max_rows=$VISION_MAX_ROWS, preload=$(( VISION_IDLE_UNLOAD_S > 0 ? 0 : 1 )), warmup=$VISION_WARMUP, cache_mib=$VISION_EMBED_CACHE_MIB, idle_unload_s=$VISION_IDLE_UNLOAD_S, adaptive_tokens=$VISION_ADAPTIVE_TOKENS)"
      else
        # Stage files on the worker BEFORE stopping any live sidecar so transfer failures keep it up.
 -      worker 1 'test -n "$HOME" && rm -rf "$HOME/.cache/dsv41-tensorfold/vision.staging" && mkdir -p "$HOME/.cache/dsv41-tensorfold/vision.staging"' \
@@ -53,7 +53,7 @@ index 8ac7bd3..b02c3e7 100755
          || die "could not activate staged vision files on $(worker_host 1)"
        [[ "$MODE" == vision ]] || docker rm -f "$VISION_CONTAINER" >/dev/null 2>&1 || true
        worker 1 "docker rm -f $(printf '%q' "$VISION_CONTAINER") >/dev/null 2>&1; true"
-@@ -172,7 +172,7 @@ start_vision() {
+@@ -224,7 +224,7 @@ start_vision() {
        wcmd+="docker run -d --name $(printf '%q' "$VISION_CONTAINER") --init --gpus all --network host --memory=6g"
        local a
        for a in "${vision_args[@]}"; do wcmd+=" $(printf '%q' "$a")"; done
@@ -62,7 +62,7 @@ index 8ac7bd3..b02c3e7 100755
        wcmd+=" --entrypoint python3 $(printf '%q' "$IMAGE") /vision/vision_encoder.py"
        wcmd+=" --model /model --host $(printf '%q' "$VISION_BIND") --port $(printf '%q' "$VISION_PORT")"
        wcmd+=" --max-images $(printf '%q' "$VISION_MAX_IMAGES") --max-rows $(printf '%q' "$VISION_MAX_ROWS")"
-@@ -511,15 +511,15 @@ RUN_ARGS="--init --gpus all --ipc=host --network host --ulimit memlock=-1 --ulim
+@@ -602,15 +602,15 @@ RUN_ARGS="--init --gpus all --ipc=host --network host --ulimit memlock=-1 --ulim
  [[ -z "$LOG_MAX_SIZE" ]] || RUN_ARGS+=" --log-driver json-file --log-opt max-size=$LOG_MAX_SIZE --log-opt max-file=$LOG_MAX_FILE"
  
  SECCOMP_LOCAL="$PWD/scripts/seccomp-io-uring.json"
@@ -81,7 +81,7 @@ index 8ac7bd3..b02c3e7 100755
    fi
  fi
  
-@@ -531,14 +531,14 @@ fi
+@@ -622,14 +622,14 @@ fi
  
  # Multi-host TP bootstrap requires a shared rank secret file (mode 600) on every rank
  RANK_SECRET_FILE="$STATE_DIR/rank-secret"

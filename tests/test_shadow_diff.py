@@ -75,15 +75,17 @@ class ShadowDiffTest(unittest.TestCase):
         self.assertEqual(verify_image_parity(self.manifest, self.good_images, self.good_images), [])
 
     def test_image_parity_rejects_head_worker_mismatch(self):
+        target_tag = self.manifest["models"]["DeepSeek-V4.1-Flash-1214-EXL3"]["image"]
         bad_worker = dict(self.good_images)
-        bad_worker["tensorfold-dsv41:elle-1214-f8a3630"] = "sha256:" + "0" * 64
+        bad_worker[target_tag] = "sha256:" + "0" * 64
         errors = verify_image_parity(self.manifest, self.good_images, bad_worker)
         self.assertTrue(any("mismatch" in e for e in errors))
 
     def test_image_parity_rejects_two_identical_unapproved_images(self):
+        target_tag = self.manifest["models"]["DeepSeek-V4.1-Flash-1214-EXL3"]["image"]
         wrong_id = "sha256:" + "f" * 64
         bad_both = dict(self.good_images)
-        bad_both["tensorfold-dsv41:elle-1214-f8a3630"] = wrong_id
+        bad_both[target_tag] = wrong_id
         errors = verify_image_parity(self.manifest, bad_both, bad_both)
         self.assertTrue(any("head image ID" in e for e in errors))
         self.assertTrue(any("worker image ID" in e for e in errors))

@@ -2,13 +2,13 @@
   "models": {
     "DeepSeek-V4.1-Flash-1214-DERISKED-EXL3": {
       "container": "dsv41-1214-exl3-tf",
-      "image": "tensorfold-dsv41:elle-1214-f8a3630",
-      "image_id": "sha256:09121ee5470ef682d094dbf0e3cd1dbd939c5e4578326612d340c2af35af016e"
+      "image": "tensorfold-dsv41:elle-1214-1035d44",
+      "image_id": "sha256:26bd4a1c9560f2a445cc59fc556386925c547531a000c9a96b0e4aa53f399c28"
     },
     "DeepSeek-V4.1-Flash-1214-EXL3": {
       "container": "dsv41-1214-exl3-tf",
-      "image": "tensorfold-dsv41:elle-1214-f8a3630",
-      "image_id": "sha256:09121ee5470ef682d094dbf0e3cd1dbd939c5e4578326612d340c2af35af016e"
+      "image": "tensorfold-dsv41:elle-1214-1035d44",
+      "image_id": "sha256:26bd4a1c9560f2a445cc59fc556386925c547531a000c9a96b0e4aa53f399c28"
     },
     "GLM-5.3-Flash-EXL3": {
       "container": "glm53-spark",
@@ -47,6 +47,10 @@
     "f740dc9": {
       "image": "tensorfold-dsv41:elle-1214-f740dc9",
       "image_id": "sha256:0f2f6dbc481ce92886db04e92da655e2b40622cfb587b80d97ab7fa129aa4a26"
+    },
+    "f8a3630": {
+      "image": "tensorfold-dsv41:elle-1214-f8a3630",
+      "image_id": "sha256:09121ee5470ef682d094dbf0e3cd1dbd939c5e4578326612d340c2af35af016e"
     }
   },
   "schema_version": 1

@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "captured": "2026-12-22",
+  "captured": "2026-12-24",
   "patches": {
     "deepseek-1214": {
-      "file": "deepseek-1214-f8a3630-local.patch",
-      "upstream_rev": "f8a363081c04248f061b7432c17afa0036156c00",
-      "sha256": "3a7491012619c1b19c3ce0cc170ba355bc17e6e065efac8d1f75de5a47cbfb7c",
+      "file": "deepseek-1214-1035d44-local.patch",
+      "upstream_rev": "1035d447827b390a0c5e188dbb744d1b74265940",
+      "sha256": "2637e71b9eaae0b1b67ab3e4cb43329853d647d373df667d5aa8086082393021",
       "purpose": "Dual-RoCE two-rail guard in scripts/nodes.sh + dsv41-1214 worker cache/state isolation in start.sh/stop.sh/nodes.sh"
     },
     "glm-1210-steam": {
